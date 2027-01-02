@@ -13,3 +13,5 @@ dist/
 stage/
 unpacked/
 __pycache__/
+# claude code local session state
+.claude/
