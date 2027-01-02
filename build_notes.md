@@ -346,6 +346,7 @@ goal: build more than the pinned master commit, eg. tag v8.44 + dev branch v91b,
 - `0001` + `0002` apply unchanged on 9.41. `patches/v9.41/` = copy
 - lines: `master` (edge) + `v9.41` only. `v9.2` + `v9.1` rows + `patches/v9.{1,2}` removed, releases + tags stay as archive (git history has rows + patches for a `-rN`). `v9.2` release keeps the pole regression on mac arm64 / win arm64 -> v9.41
 - local mac arm64 9.41, zig 0.16.0: 41/41 examples (9.2: 39)
+- PR #31 run 53312850446 (master full + v9.41 build-only) + dispatch 53312856571 (v9.41 full): ubsan + 8 tests green. value compare v9.41 vs linux-x86_64 (`compare_outputs.py`, refdir = linux outputfiles, artifacts have no `.lst` -> copy it in): byte diffs win-x86_64 61, mac-x86_64 24, mac-arm64 76, win-arm64 76, linux-arm64 7 of 145. numerically only multipleOrientations (`rand()`) + superfundGrid shp/prj (1 ulp bbox), 0 int / id / line-count diffs anywhere -> same picture as 9.2
 - zig 0.17.1 (mise): `build.zig` breaks on `b.args`, `b.build_root` (Build API), own batch after the 9.41 release, `v9.41-r1` if worth it
 
 ## open / next (state 2026-10-02 end of day)
