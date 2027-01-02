@@ -18,7 +18,7 @@ on:
       publish:    { type: string, default: none }    # none | rolling | fixed
 
 env:
-  ZIG_VERSION: 0.16.0
+  ZIG_VERSION: 0.17.1
   LINE: ${{ inputs.line }}
 
 permissions:
