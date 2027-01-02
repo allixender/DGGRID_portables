@@ -43,7 +43,7 @@ ci/run_examples.sh zig-out/bin/dggrid /tmp/dggrid-examples
 
 To build another upstream line, `ci/use_line.sh --reset v9.41` checks out the pinned commit of that line in the submodule and applies the patches of that line (requires `jq`). The submodule then differs from the commit recorded in this repo, which should not be committed; `ci/use_line.sh --reset master` switches back.
 
-Requires Zig 0.16.0. `build_notes.md` has the findings behind the build choices (targets, flags, testing, performance). `prototype/` holds experiments, e.g. linking DGGRID as a library with geoarrow-c.
+Requires Zig 0.17.1 (`mise.toml` pins it). `build_notes.md` has the findings behind the build choices (targets, flags, testing, performance). `prototype/` holds experiments, e.g. linking DGGRID as a library with geoarrow-c.
 
 ## License
 
