@@ -338,6 +338,17 @@ goal: build more than the pinned master commit, eg. tag v8.44 + dev branch v91b,
 - local: `git fetch --tags` rejects the stale local `edge` tag (rolling, recreated on every push to main) -> `git fetch --tags --force`
 - found 2026-11-10 (prototype lib checks on karula): 9.2 regression on long double = double platforms (mac arm64, windows arm64 releases): ISEA pole cells res 17 -> 5 vertices, res 18-20 -> 1 vertex = the pole (9.1: 6), IGEO7v2 / IGEO7v1. `DgProjISEA.cpp` snyderInv snaps to the pole when `1 - |sinlat| <= 4 * LDBL_EPSILON` (ca 2.4e-6 deg in double, x87 5e-8) + new `dropDuplicatePoints` (DgIDGGBase) -> one point left. x86_64 + aarch64-linux (quad) fine, IVEA fine. atan2 form of the inverse (no snap) tested: 6 vertices, 0.01 mm vs x87, 39 examples unchanged except hiRes shp (2.8e-14 deg). details prototype/lib/README.md on proto/lib -> `patches/0003-isea-inverse-atan2-pole.patch` on master (PR #26), v9.2 line unchanged for now. Kevin: Alex by email, no upstream PR from here
 
+### v9.41 (2027-01-02): master + fixed line v9.41 only, v9.2 / v9.1 retired
+
+- upstream tags since 9.2: v9.3, v9.31, v9.4, v9.41 (fd26239), master 91d82a7 = 9.41 + doxyfile. 131 src files: quadtree / zorder RFs, `DgGeodesic`, `DgSphClip`, `DgQuadSeams` (polyclip quad seam fixes), new ellipsoid funcs, `OLDSYS/` gone. `src/lib/shapelib_ext/` = only a cmake find module -> globs, `build.zig` unchanged
+- no fixed lines for 9.3 / 9.31 / 9.32 / 9.4, watchdog PRs #27-#30 superseded by this one
+- watchdog #30 dispatch (run 52103778020) red: `0003` does not apply. 9.41 `DgProjISEAKernel::inverse`, snyderInv rotates from the face centre with `GCdaz(cent.pt, z, azh)`, no asin + pole snap -> Kevin's own fix of the 9.2 pole regression. `0003` dropped, plain 9.41 on mac arm64: IGEO7 pole cells res 17 / 18 / 20 = 6 vertices both poles
+- `0001` + `0002` apply unchanged on 9.41. `patches/v9.41/` = copy
+- lines: `master` (edge) + `v9.41` only. `v9.2` + `v9.1` rows + `patches/v9.{1,2}` removed, releases + tags stay as archive (git history has rows + patches for a `-rN`). `v9.2` release keeps the pole regression on mac arm64 / win arm64 -> v9.41
+- local mac arm64 9.41, zig 0.16.0: 41/41 examples (9.2: 39)
+- PR #31 run 53312850446 (master full + v9.41 build-only) + dispatch 53312856571 (v9.41 full): ubsan + 8 tests green. value compare v9.41 vs linux-x86_64 (`compare_outputs.py`, refdir = linux outputfiles, artifacts have no `.lst` -> copy it in): byte diffs win-x86_64 61, mac-x86_64 24, mac-arm64 76, win-arm64 76, linux-arm64 7 of 145. numerically only multipleOrientations (`rand()`) + superfundGrid shp/prj (1 ulp bbox), 0 int / id / line-count diffs anywhere -> same picture as 9.2
+- zig 0.17.1 (mise): `build.zig` breaks on `b.args`, `b.build_root` (Build API), own batch after the 9.41 release, `v9.41-r1` if worth it
+
 ## open / next (state 2026-10-02 end of day)
 
 done today: repo + CI + edge release (PR #1), windows-x86_64 fixes (PR #2), precision probe kept for reference (PR #3, `precision.yml` manual / `probe/**` only). all feature branches merged + deleted, windows host session decommissioned (rented dept workstation, nothing permanent there)
@@ -347,9 +358,9 @@ next, roughly by priority:
 - windows-arm64 (parked): UCRT printf rounding, not libm -> `__USE_MINGW_ANSI_STDIO=1` + `src/mingw_ldouble_numput.cpp` also for aarch64-windows (check mingw pformat with long double == double), target byte-identical vs mac-arm64, then recheck z3CellClip/zCellClip cell counts. verify with precision probe + example outputs, needs a windows-11-arm runner only (CI), no windows host
 - upstream (Kevin): `patches/0001-output-streams-binary-mode.patch`; MSVC template fixes (`::DgDiscTopoRF` in DgDiscTopoRFS.h:313, DgRF.hpp:308) as `patches/0002`, `0003`; long double precision typedef (perf everywhere + aarch64-linux)
 - zig: report libc++ `ostream << long double` on mingw ucrt (ANSI_STDIO not reaching zig-built libc++) -> drop `src/mingw_ldouble_numput.cpp` once fixed
-- upstream lines (state 2026-11-09): master -> `edge` (9.2 @ 81de09a), fixed `v9.2` + `v9.1` (Latest), `v8.44` archive only, no dev line right now. Kevin: authalic inverse on quad long double (`patches/0002`), windows `output_last_seqnum` 32 bit limit, #107 windows test of the SEQNUM fix still open
-- ISEA pole snap (9.2): `patches/0003` on master. once Kevin answered: drop 0003 if upstream fixes it, or `patches/v9.2/0003` + tag `v9.2-r1` for the fixed release
-- "Latest" -> v9.2 by hand (`gh release edit v9.2 --latest`) once dggrid4py ran against the v9.2 binaries
+- upstream lines (state 2027-01-02): master -> `edge` (9.41 @ 91d82a7), fixed `v9.41`, archives `v9.2`, `v9.1` (Latest), `v8.44`, no dev line right now. Kevin: authalic inverse on quad long double (`patches/0002`), windows `output_last_seqnum` 32 bit limit, #107 windows test of the SEQNUM fix still open
+- ISEA pole snap (9.2): fixed upstream in 9.41 (GCdaz), `patches/0003` dropped, v9.2 release not rebuilt
+- "Latest" -> v9.41 by hand (`gh release edit v9.41 --latest`) once dggrid4py ran against the v9.41 binaries
 - CLAUDE.md lives on the proto branches only, still lists v8.44 -> update with the prototype move to 9.2 (proto/lib-v9.2)
 - macos gatekeeper / notarisation (cf. CODESIGNING.md in fork)
 - aarch64-linux perf on a real arm runner (VM measured 35-45x vs mac)
