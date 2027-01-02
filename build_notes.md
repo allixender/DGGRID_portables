@@ -347,7 +347,17 @@ goal: build more than the pinned master commit, eg. tag v8.44 + dev branch v91b,
 - lines: `master` (edge) + `v9.41` only. `v9.2` + `v9.1` rows + `patches/v9.{1,2}` removed, releases + tags stay as archive (git history has rows + patches for a `-rN`). `v9.2` release keeps the pole regression on mac arm64 / win arm64 -> v9.41
 - local mac arm64 9.41, zig 0.16.0: 41/41 examples (9.2: 39)
 - PR #31 run 53312850446 (master full + v9.41 build-only) + dispatch 53312856571 (v9.41 full): ubsan + 8 tests green. value compare v9.41 vs linux-x86_64 (`compare_outputs.py`, refdir = linux outputfiles, artifacts have no `.lst` -> copy it in): byte diffs win-x86_64 61, mac-x86_64 24, mac-arm64 76, win-arm64 76, linux-arm64 7 of 145. numerically only multipleOrientations (`rand()`) + superfundGrid shp/prj (1 ulp bbox), 0 int / id / line-count diffs anywhere -> same picture as 9.2
-- zig 0.17.1 (mise): `build.zig` breaks on `b.args`, `b.build_root` (Build API), own batch after the 9.41 release, `v9.41-r1` if worth it
+- zig 0.17.1 (mise): `build.zig` breaks on `b.args`, `b.build_root` (Build API) -> PR #32, see zig 0.17.1 section
+
+## 2027-01-02 zig 0.17.1 (PR #32, branch `build/zig-0.17`)
+
+- zig via mise now (`mise.toml`, zig + zls pinned per repo), zvm dropped: local zvm script read its version from the wrong symlink level -> zls url for version `.zvm`, 404. mise 0.17.1 download: first mirror stalls ca 100 s, then falls back, not broken
+- `build.zig`: only 2 Build API changes. `b.args` gone -> `run.addPassthruArgs()`, `b.build_root` -> `b.root` (Cache.Path, `b.root.openDir(io, dir, ...)`). `minimum_zig_version` 0.17.1, `ZIG_VERSION` in line.yml + precision.yml
+- local mac arm64: 41/41, outputs byte-identical to the 0.16.0 build. `zig build release` 2 clean builds same bytes, size +0.4-1.5% (linux-x86_64 1794072 -> 1808216). ubsan 41/41. speed same (isea7hGen 0.253 -> 0.250 s, superfundGrid 0.281 -> 0.263, 5 runs)
+- CI PR run 53318781451 (master full) + dispatch 53318788438 (v9.41 full): ubsan + 8 tests green. dist-master from ubuntu = local mac release bytes, all 6 targets -> host independent also on 0.17.1
+- v9.41 outputs 0.17.1 vs 0.16.0 per platform, 145 files: win-x86_64, mac-*, linux-arm64 byte-identical (win-x86_64 -> `mingw_ldouble_numput.cpp` facet still does its job, no zero coords). linux-x86_64 3 (superfundGrid shp), win-arm64 6 (+ `gridgenCellClip.txt` log): 1-2 ulp doubles only (max 2.8e-14 deg), same vertex counts per record, shx diff = header bbox. no int / id / text diffs
+- facet still needed on 0.17? not tested (needs a CI build without it + win-x86_64 values), kept
+- release: merge -> `edge` on 0.17.1. `v9.41` stays 0.16.0, `v9.41-r1` = same upstream + 0.17.1 once edge ran a while
 
 ## open / next (state 2026-10-02 end of day)
 
@@ -357,7 +367,7 @@ next, roughly by priority:
 - CI value check: linux-x86_64 example output as reference per run, x86_64 platforms must be identical, others within tolerance, fail on int/text diffs. rc-only checks missed the win-x86_64 zero-coords bug
 - windows-arm64 (parked): UCRT printf rounding, not libm -> `__USE_MINGW_ANSI_STDIO=1` + `src/mingw_ldouble_numput.cpp` also for aarch64-windows (check mingw pformat with long double == double), target byte-identical vs mac-arm64, then recheck z3CellClip/zCellClip cell counts. verify with precision probe + example outputs, needs a windows-11-arm runner only (CI), no windows host
 - upstream (Kevin): `patches/0001-output-streams-binary-mode.patch`; MSVC template fixes (`::DgDiscTopoRF` in DgDiscTopoRFS.h:313, DgRF.hpp:308) as `patches/0002`, `0003`; long double precision typedef (perf everywhere + aarch64-linux)
-- zig: report libc++ `ostream << long double` on mingw ucrt (ANSI_STDIO not reaching zig-built libc++) -> drop `src/mingw_ldouble_numput.cpp` once fixed
+- zig: report libc++ `ostream << long double` on mingw ucrt (ANSI_STDIO not reaching zig-built libc++) -> drop `src/mingw_ldouble_numput.cpp` once fixed. still unchecked on 0.17.1 (facet kept, values fine) -> CI build without facet as experiment
 - upstream lines (state 2027-01-02): master -> `edge` (9.41 @ 91d82a7), fixed `v9.41`, archives `v9.2`, `v9.1` (Latest), `v8.44`, no dev line right now. Kevin: authalic inverse on quad long double (`patches/0002`), windows `output_last_seqnum` 32 bit limit, #107 windows test of the SEQNUM fix still open
 - ISEA pole snap (9.2): fixed upstream in 9.41 (GCdaz), `patches/0003` dropped, v9.2 release not rebuilt
 - "Latest" -> v9.41 by hand (`gh release edit v9.41 --latest`) once dggrid4py ran against the v9.41 binaries

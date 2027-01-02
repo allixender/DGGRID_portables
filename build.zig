@@ -49,7 +49,7 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(dggrid);
 
     const run = b.addRunArtifact(dggrid);
-    if (b.args) |args| run.addArgs(args);
+    run.addPassthruArgs();
     b.step("run", "Run dggrid (pass args after --)").dependOn(&run.step);
 
     const release_step = b.step("release", "Build all release targets (ReleaseFast, stripped)");
@@ -104,7 +104,7 @@ fn addDggrid(
 /// the output, independent of the host filesystem's directory order.
 fn globSources(b: *std.Build, dir: []const u8, ext: []const u8) []const []const u8 {
     const io = b.graph.io;
-    var d = b.build_root.handle.openDir(io, dir, .{ .iterate = true }) catch |err|
+    var d = b.root.openDir(io, dir, .{ .iterate = true }) catch |err|
         std.debug.panic("cannot open {s} ({t}); is the DGGRID submodule checked out?", .{ dir, err });
     defer d.close(io);
 
